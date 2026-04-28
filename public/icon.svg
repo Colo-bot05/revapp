@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b0d10"/>
+  <g fill="none" stroke="#7aa7ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="256" r="120"/>
+    <circle cx="256" cy="120" r="28"/>
+    <circle cx="256" cy="392" r="28"/>
+    <circle cx="120" cy="256" r="28"/>
+    <circle cx="392" cy="256" r="28"/>
+    <line x1="256" y1="148" x2="256" y2="194"/>
+    <line x1="256" y1="318" x2="256" y2="364"/>
+    <line x1="148" y1="256" x2="194" y2="256"/>
+    <line x1="318" y1="256" x2="364" y2="256"/>
+  </g>
+  <g fill="#e7ebf2">
+    <text x="256" y="276" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, system-ui, sans-serif" font-weight="700" font-size="72">AI</text>
+  </g>
+</svg>

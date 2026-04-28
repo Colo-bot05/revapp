@@ -1,0 +1,18 @@
+{
+  "name": "AI Dev Team",
+  "short_name": "AI Dev Team",
+  "description": "9 体の AI を並列で動かす開発チームアプリ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

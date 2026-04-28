@@ -1,46 +1,48 @@
 # AI 開発チーム (revapp)
 
-Claude Code 上で動く **9体の専門サブエージェント** と、それらを並列起動する **オーケストレーション・スキル** のセット。
+9 体の専門 AI（PM/Chat/要件定義/資料作成/コード実装/インフラ/レビュー/テスト作成/テスト実施）を **並列で動かす** ための 2 つの実装が同居しています。
 
-要望を入れると、ヒアリング → 要件定義 → 設計 → 実装 → テスト → レビューを、複数AIが分担・並列で進める。
+| 利用シーン | 使うべきもの | 場所 |
+|-----------|--------------|------|
+| 普段の Claude Code 上での開発（CLI / IDE / claude.ai/code） | **Claude Code サブエージェント + スキル** | `.claude/` |
+| **iPhone Safari** などモバイルから使いたい | **Next.js PWA**（Anthropic API 並列呼び出し） | `app/`, `lib/`, `public/` |
+
+両者は同じロール定義を共有しているので、好きな方から呼べます。
+
+---
 
 ## ロール一覧
 
-| AI | 役割 | サブエージェント |
+| AI | 役割 | サブエージェント名 / API ID |
 |----|------|------------------|
-| PM AI | 全体マネジメント・WBS・進捗・リスク | `pm-ai` |
-| Chat AI | ヒアリング・ユーザー窓口 | `chat-ai` |
-| 要件定義 AI | FR/NFR・受け入れ基準・トレーサビリティ | `requirements-ai` |
-| 資料作成 AI | 設計書・提案書・README・ADR | `docs-ai` |
-| コード実装 AI | アプリ実装 | `code-ai` |
-| インフラ構築 AI | IaC・Docker・CI/CD | `infra-ai` |
-| レビュー AI | コード/設計/IaC/ドキュメント独立レビュー | `review-ai` |
-| テスト作成 AI | テスト計画・テストコード | `test-design-ai` |
-| テスト実施 AI | テスト実行・失敗切り分け | `test-run-ai` |
+| 📋 PM AI | 全体マネジメント・WBS・進捗・リスク | `pm-ai` / `pm` |
+| 💬 Chat AI | ヒアリング・ユーザー窓口 | `chat-ai` / `chat` |
+| 📝 要件定義 AI | FR/NFR・受け入れ基準・トレーサビリティ | `requirements-ai` / `requirements` |
+| 📄 資料作成 AI | 設計書・提案書・README・ADR | `docs-ai` / `docs` |
+| 💻 コード実装 AI | アプリ実装 | `code-ai` / `code` |
+| 🛠 インフラ AI | IaC・Docker・CI/CD | `infra-ai` / `infra` |
+| 🔍 レビュー AI | コード/設計/IaC/ドキュメント独立レビュー | `review-ai` / `review` |
+| 🧪 テスト作成 AI | テスト計画・テストコード | `test-design-ai` / `test-design` |
+| ✅ テスト実施 AI | テスト実行計画・失敗切り分け | `test-run-ai` / `test-run` |
 
-## 構成
+## フェーズ設計（両実装とも同じ）
 
-```
-.claude/
-├── agents/                  # 9体のサブエージェント定義
-│   ├── pm-ai.md
-│   ├── chat-ai.md
-│   ├── requirements-ai.md
-│   ├── docs-ai.md
-│   ├── code-ai.md
-│   ├── infra-ai.md
-│   ├── review-ai.md
-│   ├── test-design-ai.md
-│   └── test-run-ai.md
-└── skills/
-    └── ai-dev-team/
-        └── SKILL.md         # 並列オーケストレーション
-```
+| Phase | 並列実行 | 主な成果物 |
+|-------|----------|-----------|
+| 1. ヒアリング & プラン | Chat ‖ PM | 質問リスト・WBS素案 |
+| 2. 要件 & 提案 | 要件定義 ‖ 資料作成 | 要件定義書・提案書 |
+| 3. 設計 & テスト計画 | 資料作成 ‖ テスト作成 | 設計書・テスト計画 |
+| 4. 実装 | コード ‖ インフラ ‖ テスト作成 | コード・IaC・テストコード |
+| 5. 検証 | レビュー ‖ テスト実施 | レビュー指摘・実行プラン |
+| 6. 取りまとめ | PM | 進捗レポート |
 
-## 使い方
+`‖` は並列。
 
-### 1. スキル経由でフルチームを起動
-Claude Code のセッションで以下のように呼ぶ:
+---
+
+## A. Claude Code 上で使う（`.claude/`）
+
+Claude Code（CLI / Mac/Win デスクトップ / VS Code / JetBrains / claude.ai/code Web）で、サブエージェント＋スキルとして動きます。
 
 ```
 /ai-dev-team
@@ -51,44 +53,82 @@ Claude Code のセッションで以下のように呼ぶ:
 AI開発チームで、社内タスク管理アプリを作って
 ```
 
-スキルが Phase 0〜6 を順に進め、各フェーズ内では複数AIを **同一メッセージ内の並列 Agent コール** で同時起動する。
+スキルが各フェーズで複数の Agent ツールコールを並列発行します。個別ロールは `subagent_type` を直接指定して呼べます（例: `pm-ai` だけ呼ぶ）。
 
-### 2. 個別エージェントを直接呼ぶ
-特定の役割だけ使いたいときは Claude Code の Agent ツールで `subagent_type` を直接指定:
+### iPhone から claude.ai/code を使う場合
+Safari で `claude.ai/code` を開き、このリポジトリを選択して `/ai-dev-team` を実行すれば、サブエージェントもそのまま並列で動きます。最も追加コストが低い選択肢です。
 
-- `pm-ai` — タスク分割だけしてほしい
-- `requirements-ai` — 要件定義だけ整えてほしい
-- `review-ai` — レビューだけかけてほしい
-- など
+---
 
-## フェーズ設計
+## B. iPhone 向け PWA として使う（`app/`）
 
-| Phase | 並列実行 | 出力先 |
-|-------|----------|--------|
-| 0. 受付 | — | （対話） |
-| 1. ヒアリング & プラン | `chat-ai` ‖ `pm-ai` | 質問リスト・WBS素案 |
-| 2. 要件 & 提案 | `requirements-ai` ‖ `docs-ai` | `docs/requirements.md`, `docs/proposal.md` |
-| 3. 設計 & テスト計画 | `docs-ai` ‖ `test-design-ai` | `docs/design.md`, `docs/test-plan.md` |
-| 4. 実装 | `code-ai` ‖ `infra-ai` ‖ `test-design-ai` | `src/`, `infra/`, `tests/` |
-| 5. 検証 | `review-ai` ‖ `test-run-ai` | レビュー指摘・テスト結果 |
-| 6. 取りまとめ | `pm-ai` | 進捗レポート |
+Next.js + Anthropic SDK で組まれた、iPhone Safari で使える **PWA チャットアプリ** です。同じ 9 体を Anthropic API で並列呼び出しし、フェーズ進捗を SSE でストリーミングします。
 
-`‖` は並列起動。
+### 構成
+```
+app/
+├── layout.tsx
+├── page.tsx                # モバイル最適チャット UI
+├── globals.css
+└── api/run/route.ts        # SSE オーケストレーション API
+lib/
+├── agents.ts               # 9 体の system prompt
+├── orchestrator.ts         # 6 フェーズの並列実行ロジック
+└── anthropic.ts            # SDK クライアント + モデル/エフォート
+public/
+├── manifest.webmanifest    # PWA マニフェスト
+└── icon.svg
+```
 
-## ハンドオフ規約
+### セットアップ
+```bash
+npm install
+cp .env.example .env.local
+# .env.local に ANTHROPIC_API_KEY を設定
+npm run dev
+```
+ブラウザで http://localhost:3000 を開き、要望を入力 → 「AIチームを起動」。
 
-- 各エージェントの成果物は **必ずファイルに残す**（`docs/`, `tests/`, `src/`, `infra/`）。
-- 不明点は捏造せず `TBD: <理由>` で残し、PM AI が次フェーズで吸収。
-- レビューAIが「不可」と判定した場合は Phase 4 に差し戻す。
+### 主な仕様
+- **モデル**: 既定 `claude-opus-4-7`（`AI_DEV_TEAM_MODEL` で変更可）。
+- **Effort**: 既定 `medium`（`AI_DEV_TEAM_EFFORT=low|medium|high|xhigh|max`）。
+- **プロンプトキャッシュ**: 各エージェントの system prompt に `cache_control: ephemeral` を付与。2 回目以降の同一エージェント呼び出しが安価に。
+- **並列実行**: 各フェーズ内のエージェントは `Promise.all` で同時呼び出し。
+- **SSE ストリーム**: `phase_start` / `agent_start` / `agent_done` / `phase_done` / `complete` を逐次配信。
+
+### iPhone Safari からの使い方
+1. デプロイ後（Vercel 等）、iPhone Safari で URL を開く
+2. 共有 →「ホーム画面に追加」で **PWA** として常駐
+3. 全画面・スタンドアロンで起動。安全領域 (`safe-area-inset`) も対応
+
+### デプロイ先の例
+- **Vercel** が最短（`vercel deploy`）。Edge ではなく Node ランタイムを使うため `route.ts` で `runtime = "nodejs"` 指定済み。
+- 自前で動かす場合: `npm run build && npm start`。
+
+### コスト・安全に関する注意
+- **API キーはサーバーサイド限定**。フロントには露出しません（`/api/run` 経由）。
+- 9 エージェント × 6 フェーズで Opus 4.7 を呼ぶため、1 リクエストの API コストは大きめ。検証用途では `AI_DEV_TEAM_EFFORT=low` から始めると安全。
+- 公開する場合は **必ず認証層を前段に置く**こと（このリポジトリには認証は同梱されていません）。
+
+### スクリプト
+| コマンド | 内容 |
+|----------|------|
+| `npm run dev` | 開発サーバ |
+| `npm run build` | 本番ビルド |
+| `npm start` | 本番サーバ起動 |
+| `npm run typecheck` | TypeScript 型検査 |
+| `npm run lint` | ESLint |
+
+---
 
 ## カスタマイズ
 
-- ロールを追加: `.claude/agents/<name>.md` を frontmatter（`name`, `description`, `tools`, `model`）付きで作成。
-- フェーズを変更: `.claude/skills/ai-dev-team/SKILL.md` の Phase 表を編集。
-- スコープ限定（例: 設計までで止める）: スキル本文の「起動例」を参照。
+- **ロール追加**: `.claude/agents/<name>.md` を作成 + `lib/agents.ts` の `AGENTS` に追加。
+- **フェーズ変更**: スキル側は `.claude/skills/ai-dev-team/SKILL.md`、PWA 側は `lib/orchestrator.ts` の `buildPhases()`。
+- **モデル変更**: `AI_DEV_TEAM_MODEL` を `claude-sonnet-4-6` 等に。
 
-## 注意
+## ガードレール
 
-- 破壊的操作（force push、DB drop、本番デプロイ）はチームとして実行しない。
+- 破壊的操作（force push / DB drop / 本番デプロイ）はチームとして実行しない。
 - 大規模変更は段階分割し、常に動く状態を保つ。
-- 本リポジトリは Claude Code の `.claude/` 規約に従う。グローバルに共有したい場合は `~/.claude/agents/` などに配置する。
+- レビュー AI が「不可」を出した場合は Phase 4 に差し戻す。
